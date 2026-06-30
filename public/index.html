@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valoración Integral en Salud · Res. 3280/2018</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/pikaday/css/pikaday.css">
+<script src="https://cdn.jsdelivr.net/npm/pikaday/pikaday.js"></script>
+<style>
+  /* ============================
+     CSS VARIABLES & RESET
+  ============================ */
+  :root {
+    --bg:        #fcfcfc;
+    --surface:   #ffffff;
+    --surface2:  #f4f1f0;
+    --border:    #e5dedb;
+    --accent:    #ea580c;
+    --accent2:   #f59e0b;
+    --warn:      #f59e0b;
+    --danger:    #ef4444;
+    --text:      #2b2220;
+    --muted:     #7a6c68;
+    --font-main: 'Sora', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --radius:    12px;
+    --shadow:    0 4px 24px rgba(0,0,0,.05);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-main);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ============================
+     BACKGROUND MESH
+  ============================ */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(234,88,12,.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 60% at 80% 80%, rgba(245,158,11,.07) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ============================
+     LAYOUT
+  ============================ */
+  .wrapper { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+  /* ============================
+     HEADER
+  ============================ */
+  header {
+    padding: 2.5rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .logo {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+    box-shadow: 0 0 24px rgba(234,88,12,.2);
+  }
+  .header-text h1 {
+    font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+  }
+  .header-text p {
+    font-size: .8rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    margin-top: .25rem;
+  }
+  .badge {
+    margin-left: auto;
+    background: rgba(234,88,12,.12);
+    border: 1px solid rgba(234,88,12,.3);
+    color: var(--accent);
+    font-size: .72rem;
+    font-family: var(--font-mono);
+    padding: .35rem .8rem;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+
+  /* ============================
+     DASHBOARD CARDS
+  ============================ */
+  .dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+  .dash-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.2rem 1.4rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  .dash-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--card-accent, var(--accent));
+  }
+  .dash-card:hover { border-color: var(--card-accent, var(--accent)); }
+  .dash-card .label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: .5rem; }
+  .dash-card .value { font-size: 2rem; font-weight: 700; font-family: var(--font-mono); color: var(--card-accent, var(--accent)); }
+  .dash-card .sub { font-size: .72rem; color: var(--muted); margin-top: .25rem; }
+
+  /* ============================
+     FORM PANEL
+  ============================ */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.8rem 2rem;
+    margin-bottom: 2rem;
+  }
+  .panel-title {
+    font-size: .8rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    margin-bottom: 1.4rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .panel-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.2rem;
+    align-items: end;
+  }
+  .field label {
+    display: block;
+    font-size: .78rem;
+    color: var(--muted);
+    margin-bottom: .45rem;
+    font-weight: 500;
+  }
+  .field input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: .88rem;
+    padding: .65rem 1rem;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(234,88,12,.12);
+  }
+
+  /* ============================
+     PIKADAY THEME OVERRIDES
+  ============================ */
+  .pika-single {
+    border-radius: var(--radius);
+    border-color: var(--border);
+    box-shadow: var(--shadow);
+    font-family: var(--font-main);
+  }
+  .pika-button:hover,
+  .pika-row.pick-whole-week:hover .pika-button {
+    background: var(--surface2) !important;
+  }
+  .is-selected .pika-button,
+  .has-event .pika-button {
+    background: var(--accent) !important;
+    box-shadow: 0 4px 16px rgba(234,88,12,.3) !important;
+  }
+  .pika-lendar {
+    float: left;
+    width: 260px;
+    margin: 8px;
+  }
+  .pika-title select {
+    cursor: pointer;
+    background-color: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-family: var(--font-main);
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+
+  .btn {
+    padding: .7rem 1.6rem;
+    border: none;
+    border-radius: 8px;
+    font-family: var(--font-main);
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #f97316);
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(234,88,12,.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(234,88,12,.4); }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent2); }
+  .btn-danger {
+    background: rgba(239,68,68,.12);
+    color: var(--danger);
+    border: 1px solid rgba(239,68,68,.25);
+  }
+  .btn-danger:hover { background: rgba(239,68,68,.2); }
+
+  .actions { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1.2rem; }
+
+  /* ============================
+     RESULT CARD
+  ============================ */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem 1.8rem;
+    margin-bottom: 2rem;
+    display: none;
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  .result-card.visible { display: block; }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .result-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+  }
+  .result-item .ri-label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: .3rem; }
+  .result-item .ri-value { font-size: .95rem; font-weight: 600; }
+
+  /* ============================
+     STATUS BADGE
+  ============================ */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .3rem .85rem;
+    border-radius: 99px;
+    font-size: .78rem;
+    font-weight: 600;
+  }
+  .status-ok    { background: rgba(132,204,22,.15); color: #84cc16;  border: 1px solid rgba(132,204,22,.3); }
+  .status-warn  { background: rgba(245,158,11,.15); color: var(--warn);   border: 1px solid rgba(245,158,11,.3); }
+  .status-over  { background: rgba(239,68,68,.15);  color: var(--danger); border: 1px solid rgba(239,68,68,.3); }
+  .status-none  { background: rgba(176,158,153,.15); color: var(--muted); border: 1px solid rgba(176,158,153,.3); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  /* ============================
+     TABLE
+  ============================ */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  thead th {
+    background: var(--surface);
+    padding: .85rem 1rem;
+    text-align: left;
+    font-size: .72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody td { padding: .8rem 1rem; vertical-align: middle; }
+  .no-data {
+    text-align: center;
+    color: var(--muted);
+    padding: 3rem !important;
+    font-size: .85rem;
+  }
+
+  /* ============================
+     CURSO DE VIDA TAGS
+  ============================ */
+  .cv-tag {
+    display: inline-block;
+    padding: .2rem .65rem;
+    border-radius: 99px;
+    font-size: .72rem;
+    font-weight: 600;
+  }
+  .cv-primera  { background: rgba(244,114,182,.15); color: #f472b6; }
+  .cv-infancia { background: rgba(251,146,60,.15);  color: #fb923c; }
+  .cv-adolesc  { background: rgba(251,191,36,.15);  color: #fbbf24; }
+  .cv-juventud { background: rgba(163,230,53,.15);  color: #a3e635; }
+  .cv-adultez  { background: rgba(249,115,22,.15);  color: #f97316; }
+  .cv-vejez    { background: rgba(225,29,72,.15);   color: #e11d48; }
+
+  /* ============================
+     TABS
+  ============================ */
+  .tabs { display: flex; gap: .5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab {
+    padding: .5rem 1.2rem;
+    border-radius: 99px;
+    font-size: .82rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    transition: all .2s;
+  }
+  .tab.active {
+    background: rgba(234,88,12,.12);
+    border-color: rgba(234,88,12,.4);
+    color: var(--accent);
+  }
+
+  /* ============================
+     ALGORITHM INFO SECTION
+  ============================ */
+  .algo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+  .algo-group {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+  }
+  .algo-group h4 { font-size: .82rem; margin-bottom: .75rem; display: flex; align-items: center; gap: .5rem; }
+  .algo-group table { font-size: .75rem; }
+  .algo-group thead th { font-size: .68rem; padding: .4rem .6rem; }
+  .algo-group tbody td { padding: .35rem .6rem; }
+
+  /* ============================
+     SCHEMA BOX
+  ============================ */
+  .schema-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.2rem 1.4rem;
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    color: #9a3412;
+    line-height: 1.8;
+    overflow-x: auto;
+  }
+  .schema-box .kw { color: #db2777; }
+  .schema-box .cm { color: var(--muted); }
+  .schema-box .str { color: #16a34a; }
+
+  /* ============================
+     RESPONSIVE
+  ============================ */
+  @media (max-width: 640px) {
+    .panel { padding: 1.2rem 1rem; }
+    header { gap: 1rem; }
+    .badge { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">🏥</div>
+    <div class="header-text">
+      <h1>Valoración Integral en Salud</h1>
+      <p>Resolución 3280 · MINSALUD Colombia · 2018</p>
+    </div>
+    <span class="badge">v1.0.0 · Res. 3280/2018</span>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('calc')">⚕ Calculadora</button>
+    <button class="tab" onclick="showTab('tabla')">📋 Registros</button>
+    <button class="tab" onclick="showTab('algoritmo')">🧮 Algoritmo</button>
+    <button class="tab" onclick="showTab('esquema')">🗄 Esquema BD</button>
+  </div>
+
+  <!-- ============ TAB: CALCULADORA ============ -->
+  <div id="tab-calc">
+
+    <!-- DASHBOARD -->
+    <div class="dashboard">
+      <div class="dash-card" style="--card-accent:#ff7a59">
+        <div class="label">Total Registros</div>
+        <div class="value" id="d-total">0</div>
+        <div class="sub">personas ingresadas</div>
+      </div>
+      <div class="dash-card" style="--card-accent:#84cc16">
+        <div class="label">Al Día</div>
+        <div class="value" id="d-ok">0</div>
+        <div class="sub">consultas vigentes</div>
+      </div>
+      <div class="dash-card" style="--card-accent:#f59e0b">
+        <div class="label">Próx. a Vencer</div>
+        <div class="value" id="d-warn">0</div>
+        <div class="sub">dentro de 30 días</div>
+      </div>
+      <div class="dash-card" style="--card-accent:#ef4444">
+        <div class="label">Vencidas</div>
+        <div class="value" id="d-over">0</div>
+        <div class="sub">requieren atención</div>
+      </div>
+      <div class="dash-card" style="--card-accent:#b09e99">
+        <div class="label">Sin Consulta</div>
+        <div class="value" id="d-none">0</div>
+        <div class="sub">nunca han asistido</div>
+      </div>
+    </div>
+
+    <!-- COBERTURA POR CURSO DE VIDA -->
+    <div class="panel" id="cov-panel" style="display:none">
+      <div class="panel-title">📊 Cobertura por Curso de Vida</div>
+      <div id="cov-bars" style="display:grid;gap:.6rem;"></div>
+    </div>
+
+    <!-- FORM -->
+    <div class="panel">
+      <div class="panel-title">➕ Ingresar Persona</div>
+      <div class="form-row">
+        <div class="field">
+          <label for="nombre">Nombre / Identificador</label>
+          <input type="text" id="nombre" placeholder="Ej: Juan Pérez o CC 1234567">
+        </div>
+        <div class="field">
+          <label for="fNac">Fecha de Nacimiento <span style="color:var(--danger)">*</span></label>
+          <input type="text" id="fNac" required autocomplete="off" placeholder="YYYY-MM-DD">
+        </div>
+        <div class="field">
+          <label for="fUlt">Fecha Última Consulta Médica <span style="color:var(--muted)">(opcional)</span></label>
+          <input type="text" id="fUlt" autocomplete="off" placeholder="YYYY-MM-DD">
+        </div>
+        <div class="field">
+          <label for="fUltOdo">Fecha Última Odontología <span style="color:var(--muted)">(opcional)</span></label>
+          <input type="text" id="fUltOdo" autocomplete="off" placeholder="YYYY-MM-DD">
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="calcular()">⚡ Calcular</button>
+        <button class="btn btn-secondary" onclick="limpiarForm()">✕ Limpiar</button>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="result-card" id="result-card">
+      <div class="panel-title">🔍 Resultado del Cálculo</div>
+      <div class="result-grid" id="result-grid"></div>
+      <div style="margin-top:1rem; display:flex; gap:.75rem; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="agregarRegistro()">💾 Agregar a Registros</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('result-card').classList.remove('visible')">✕ Cerrar</button>
+      </div>
+    </div>
+
+  </div><!-- /tab-calc -->
+
+  <!-- ============ TAB: REGISTROS ============ -->
+  <div id="tab-tabla" style="display:none">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:.75rem;">
+      <div class="panel-title" style="margin:0">📋 Registros Guardados</div>
+      <div style="display:flex; gap:.75rem; flex-wrap:wrap;">
+        <button class="btn btn-secondary" onclick="exportarExcel()">📥 Exportar Excel</button>
+        <button class="btn btn-danger" onclick="limpiarRegistros()">🗑 Limpiar Todo</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="tabla-registros">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nombre / ID</th>
+            <th>F. Nacimiento</th>
+            <th>Edad</th>
+            <th>Curso de Vida</th>
+            <th>Consulta Médica</th>
+            <th>Profesional</th>
+            <th>Ult. Médica</th>
+            <th>Prox. Médica</th>
+            <th>Prox. Odonto.</th>
+            <th>Estado Médico</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-body">
+          <tr><td class="no-data" colspan="11">Sin registros. Ingrese datos en la pestaña Calculadora.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div><!-- /tab-tabla -->
+
+  <!-- ============ TAB: ALGORITMO ============ -->
+  <div id="tab-algoritmo" style="display:none">
+    <div class="panel">
+      <div class="panel-title">🧮 Reglas de Negocio · Res. 3280 de 2018</div>
+
+      <div class="algo-group" style="margin-bottom: 1rem;">
+        <h4><span style="background:rgba(14,165,233,.15);color:#0ea5e9" class="cv-tag">Odontología</span> General</h4>
+        <table><thead><tr><th style="text-align:left">Rango de Edad</th><th style="text-align:left">Frecuencia</th></tr></thead>
+        <tbody>
+          <tr><td>0–5 meses</td><td>Inicia a los 6 meses</td></tr>
+          <tr><td>6 meses – 17 años</td><td>Cada 6 meses</td></tr>
+          <tr><td>18 años o más</td><td>Cada 2 años</td></tr>
+        </tbody></table>
+      </div>
+
+      <div class="algo-grid">
+
+        <div class="algo-group">
+          <h4><span class="cv-tag cv-primera">Primera Infancia</span> 0–5 años</h4>
+          <table><thead><tr><th>Rango (meses/años)</th><th>Profesional</th></tr></thead>
+          <tbody>
+            <tr><td>1 mes</td><td>Médico</td></tr>
+            <tr><td>2–3 meses</td><td>Enfermera</td></tr>
+            <tr><td>4–5 meses</td><td>Médico</td></tr>
+            <tr><td>6–8 meses</td><td>Enfermera</td></tr>
+            <tr><td>9–11 meses</td><td>Enfermera</td></tr>
+            <tr><td>12–18 meses</td><td>Médico</td></tr>
+            <tr><td>18–23 meses</td><td>Enfermera</td></tr>
+            <tr><td>24–29 meses</td><td>Médico</td></tr>
+            <tr><td>30–35 meses</td><td>Enfermera</td></tr>
+            <tr><td>3 años</td><td>Médico</td></tr>
+            <tr><td>4 años</td><td>Enfermera</td></tr>
+            <tr><td>5 años</td><td>Médico</td></tr>
+          </tbody></table>
+        </div>
+
+        <div class="algo-group">
+          <h4><span class="cv-tag cv-infancia">Infancia</span> 6–11 años</h4>
+          <table><thead><tr><th>Edad</th><th>Profesional</th></tr></thead>
+          <tbody>
+            <tr><td>6 años</td><td>Médico</td></tr>
+            <tr><td>7 años</td><td>Enfermera</td></tr>
+            <tr><td>8 años</td><td>Médico</td></tr>
+            <tr><td>9 años</td><td>Enfermera</td></tr>
+            <tr><td>10 años</td><td>Médico</td></tr>
+            <tr><td>11 años</td><td>Enfermera</td></tr>
+          </tbody></table>
+        </div>
+
+        <div class="algo-group">
+          <h4><span class="cv-tag cv-adolesc">Adolescencia</span> 12–17 años</h4>
+          <table><thead><tr><th>Edad</th><th>Profesional</th></tr></thead>
+          <tbody>
+            <tr><td>12 años</td><td>Médico</td></tr>
+            <tr><td>13 años</td><td>Enfermera</td></tr>
+            <tr><td>14 años</td><td>Médico</td></tr>
+            <tr><td>15 años</td><td>Enfermera</td></tr>
+            <tr><td>16 años</td><td>Médico</td></tr>
+            <tr><td>17 años</td><td>Enfermera</td></tr>
+          </tbody></table>
+        </div>
+
+        <div class="algo-group">
+          <h4><span class="cv-tag cv-juventud">Juventud</span> 18–28 años</h4>
+          <table><thead><tr><th>Rango</th><th>Tipo</th><th>Profesional</th></tr></thead>
+          <tbody>
+            <tr><td>18–23 años</td><td>Única</td><td>Médico</td></tr>
+            <tr><td>24–28 años</td><td>Única</td><td>Médico</td></tr>
+          </tbody></table>
+        </div>
+
+        <div class="algo-group">
+          <h4><span class="cv-tag cv-adultez">Adultez</span> 29–59 años</h4>
+          <table><thead><tr><th>Rango</th><th>Tipo</th><th>Profesional</th></tr></thead>
+          <tbody>
+            <tr><td>29–34</td><td>Única</td><td>Médico</td></tr>
+            <tr><td>35–39</td><td>Única</td><td>Médico</td></tr>
+            <tr><td>40–44</td><td>Única</td><td>Médico</td></tr>
+            <tr><td>45–49</td><td>Única</td><td>Médico</td></tr>
+            <tr><td>50–52</td><td>Única</td><td>Médico</td></tr>
+            <tr><td>53–55</td><td>Única</td><td>Médico</td></tr>
+            <tr><td>56–59</td><td>Única</td><td>Médico</td></tr>
+          </tbody></table>
+        </div>
+
+        <div class="algo-group">
+          <h4><span class="cv-tag cv-vejez">Vejez</span> 60+ años</h4>
+          <table><thead><tr><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td>Una consulta con Médico cada <strong>3 años</strong></td></tr>
+          </tbody></table>
+        </div>
+
+      </div><!-- /algo-grid -->
+
+      <!-- FLOWCHART (SVG) -->
+      <div style="margin-top:1.5rem">
+        <div class="panel-title">🔄 Flujo del Algoritmo</div>
+        <div style="overflow-x:auto">
+        <svg viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:760px;font-family:var(--font-main);font-size:11px">
+          <defs>
+            <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#b09e99"/>
+            </marker>
+          </defs>
+          <!-- nodes -->
+          <rect x="300" y="10" width="160" height="36" rx="8" fill="var(--surface2)" stroke="var(--accent)" stroke-width="1.5"/>
+          <text x="380" y="33" text-anchor="middle" fill="var(--accent)" font-weight="600">Fecha de Nacimiento</text>
+
+          <rect x="300" y="70" width="160" height="36" rx="8" fill="var(--surface2)" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="380" y="93" text-anchor="middle" fill="#f59e0b" font-weight="600">Calcular Edad Exacta</text>
+
+          <!-- diamond -->
+          <polygon points="380,140 440,165 380,190 320,165" fill="var(--surface)" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="380" y="162" text-anchor="middle" fill="#ef4444" font-weight="600">Curso de</text>
+          <text x="380" y="175" text-anchor="middle" fill="#ef4444" font-weight="600">Vida</text>
+
+          <!-- branches -->
+          <rect x="20"  y="215" width="100" height="32" rx="6" fill="var(--surface2)" stroke="#db2777" stroke-width="1"/>
+          <text x="70"  y="235" text-anchor="middle" fill="#db2777">1ª Infancia</text>
+
+          <rect x="135" y="215" width="90"  height="32" rx="6" fill="var(--surface2)" stroke="#ea580c" stroke-width="1"/>
+          <text x="180" y="235" text-anchor="middle" fill="#ea580c">Infancia</text>
+
+          <rect x="240" y="215" width="100" height="32" rx="6" fill="var(--surface2)" stroke="#d97706" stroke-width="1"/>
+          <text x="290" y="235" text-anchor="middle" fill="#d97706">Adolescencia</text>
+
+          <rect x="355" y="215" width="90"  height="32" rx="6" fill="var(--surface2)" stroke="#65a30d" stroke-width="1"/>
+          <text x="400" y="235" text-anchor="middle" fill="#65a30d">Juventud</text>
+
+          <rect x="460" y="215" width="90"  height="32" rx="6" fill="var(--surface2)" stroke="#ea580c" stroke-width="1"/>
+          <text x="505" y="235" text-anchor="middle" fill="#ea580c">Adultez</text>
+
+          <rect x="565" y="215" width="80"  height="32" rx="6" fill="var(--surface2)" stroke="#be123c" stroke-width="1"/>
+          <text x="605" y="235" text-anchor="middle" fill="#be123c">Vejez</text>
+
+          <!-- result -->
+          <rect x="260" y="285" width="240" height="36" rx="8" fill="var(--surface2)" stroke="var(--accent)" stroke-width="1.5"/>
+          <text x="380" y="308" text-anchor="middle" fill="var(--accent)" font-weight="600">Consulta + Profesional + Estado</text>
+
+          <!-- arrows -->
+          <line x1="380" y1="46"  x2="380" y2="70"  stroke="#b09e99" stroke-width="1.2" marker-end="url(#arr)"/>
+          <line x1="380" y1="106" x2="380" y2="140" stroke="#b09e99" stroke-width="1.2" marker-end="url(#arr)"/>
+
+          <line x1="320" y1="165" x2="70"  y2="165" stroke="#b09e99" stroke-width="1" stroke-dasharray="3,2"/>
+          <line x1="70"  y1="165" x2="70"  y2="215" stroke="#b09e99" stroke-width="1" marker-end="url(#arr)"/>
+
+          <line x1="345" y1="178" x2="180" y2="215" stroke="#b09e99" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="360" y1="185" x2="290" y2="215" stroke="#b09e99" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="400" y1="190" x2="400" y2="215" stroke="#b09e99" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="415" y1="185" x2="505" y2="215" stroke="#b09e99" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="425" y1="178" x2="605" y2="215" stroke="#b09e99" stroke-width="1" marker-end="url(#arr)"/>
+
+          <line x1="70"  y1="247" x2="70"  y2="270" stroke="#b09e99" stroke-width="1" stroke-dasharray="3,2"/>
+          <line x1="70"  y1="270" x2="260" y2="285" stroke="#b09e99" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="605" y1="247" x2="605" y2="270" stroke="#b09e99" stroke-width="1" stroke-dasharray="3,2"/>
+          <line x1="605" y1="270" x2="500" y2="285" stroke="#b09e99" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="400" y1="247" x2="400" y2="285" stroke="#b09e99" stroke-width="1" marker-end="url(#arr)"/>
+        </svg>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /tab-algoritmo -->
+
+  <!-- ============ TAB: ESQUEMA BD ============ -->
+  <div id="tab-esquema" style="display:none">
+    <div class="panel">
+      <div class="panel-title">🗄 Diseño de Base de Datos Mínima</div>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:1.2rem">
+        Esquema normalizado para persistir los registros de valoración integral (SQL estándar).
+      </p>
+      <div class="schema-box">
+<span class="cm">-- ==========================================</span>
+<span class="cm">--  Resolución 3280 / 2018 · Esquema mínimo</span>
+<span class="cm">-- ==========================================</span>
+
+<span class="kw">CREATE TABLE</span> personas (
+  id              <span class="kw">SERIAL PRIMARY KEY</span>,
+  nombre_id       <span class="kw">VARCHAR</span>(120)  <span class="kw">NOT NULL</span>,        <span class="cm">-- nombre o número de identificación</span>
+  fecha_nac       <span class="kw">DATE</span>         <span class="kw">NOT NULL</span>,
+  creado_en       <span class="kw">TIMESTAMPTZ</span>  <span class="kw">DEFAULT NOW()</span>
+);
+
+<span class="kw">CREATE TABLE</span> valoraciones (
+  id              <span class="kw">SERIAL PRIMARY KEY</span>,
+  persona_id      <span class="kw">INT REFERENCES</span> personas(id) <span class="kw">ON DELETE CASCADE</span>,
+  fecha_calculo   <span class="kw">DATE</span>         <span class="kw">NOT NULL</span>,         <span class="cm">-- fecha en que se corrió el algoritmo</span>
+  edad_anios      <span class="kw">INT</span>          <span class="kw">NOT NULL</span>,
+  edad_meses      <span class="kw">INT</span>          <span class="kw">NOT NULL</span>,
+  curso_vida      <span class="kw">VARCHAR</span>(30)  <span class="kw">NOT NULL</span>,         <span class="cm">-- 'Primera Infancia' | 'Infancia' | …</span>
+  consulta_desc   <span class="kw">VARCHAR</span>(80)  <span class="kw">NOT NULL</span>,         <span class="cm">-- descripción del rango correspondiente</span>
+  profesional     <span class="kw">VARCHAR</span>(20)  <span class="kw">NOT NULL</span>,         <span class="cm">-- 'Médico' | 'Enfermera'</span>
+  ult_consulta    <span class="kw">DATE</span>,                            <span class="cm">-- NULL si nunca ha asistido a medicina</span>
+  prox_consulta   <span class="kw">DATE</span>,                            <span class="cm">-- calculada por el algoritmo</span>
+  ult_odontologia <span class="kw">DATE</span>,                            <span class="cm">-- NULL si nunca ha asistido a odontología</span>
+  prox_odontologia <span class="kw">DATE</span>,                           <span class="cm">-- calculada por el algoritmo</span>
+  estado          <span class="kw">VARCHAR</span>(20)  <span class="kw">NOT NULL</span>,         <span class="cm">-- 'Al día' | 'Próxima a vencer' | 'Vencida' | 'Sin consulta'</span>
+  <span class="kw">CONSTRAINT</span> ck_estado <span class="kw">CHECK</span> (estado <span class="kw">IN</span> (<span class="str">'Al día'</span>,<span class="str">'Próxima a vencer'</span>,<span class="str">'Vencida'</span>,<span class="str">'Sin consulta'</span>))
+);
+
+<span class="cm">-- Índices de uso frecuente</span>
+<span class="kw">CREATE INDEX</span> idx_val_persona   <span class="kw">ON</span> valoraciones (persona_id);
+<span class="kw">CREATE INDEX</span> idx_val_estado    <span class="kw">ON</span> valoraciones (estado);
+<span class="kw">CREATE INDEX</span> idx_val_curso     <span class="kw">ON</span> valoraciones (curso_vida);
+<span class="kw">CREATE INDEX</span> idx_val_prox      <span class="kw">ON</span> valoraciones (prox_consulta);
+
+<span class="cm">-- Vista resumen (útil para reportes / dashboard)</span>
+<span class="kw">CREATE VIEW</span> v_dashboard <span class="kw">AS</span>
+  <span class="kw">SELECT</span>
+    v.curso_vida,
+    <span class="kw">COUNT</span>(*) <span class="kw">AS</span> total,
+    <span class="kw">SUM</span>(<span class="kw">CASE WHEN</span> v.estado = <span class="str">'Al día'</span>            <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) <span class="kw">AS</span> al_dia,
+    <span class="kw">SUM</span>(<span class="kw">CASE WHEN</span> v.estado = <span class="str">'Próxima a vencer'</span>   <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) <span class="kw">AS</span> proxima,
+    <span class="kw">SUM</span>(<span class="kw">CASE WHEN</span> v.estado = <span class="str">'Vencida'</span>             <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) <span class="kw">AS</span> vencida,
+    <span class="kw">SUM</span>(<span class="kw">CASE WHEN</span> v.estado = <span class="str">'Sin consulta'</span>        <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) <span class="kw">AS</span> sin_consulta
+  <span class="kw">FROM</span> valoraciones v
+  <span class="kw">GROUP BY</span> v.curso_vida;
+      </div>
+    </div>
+  </div><!-- /tab-esquema -->
+
+</div><!-- /wrapper -->
+
+<script>
+/* ============================================================
+   MÓDULO: Base de datos en memoria (localStorage-like array)
+   Estructura mínima que replica el esquema SQL anterior.
+============================================================ */
+let registros = JSON.parse(localStorage.getItem('res3280_registros') || '[]');
+let resultadoPendiente = null; // Guarda el último cálculo antes de agregar
+
+/* ============================================================
+   MÓDULO: ALGORITMO PRINCIPAL
+   Implementa las reglas de la Resolución 3280 de 2018.
+============================================================ */
+
+/**
+ * Calcula la edad exacta en años y meses totales a partir de una fecha.
+ * @param {Date} fechaNac - Fecha de nacimiento
+ * @param {Date} hoy      - Fecha de referencia (normalmente hoy)
+ * @returns {{ anios: number, meses: number, mesTotales: number }}
+ */
+function calcularEdad(fechaNac, hoy) {
+  let anios = hoy.getFullYear() - fechaNac.getFullYear();
+  let meses = hoy.getMonth() - fechaNac.getMonth();
+
+  // Ajuste si aún no ha llegado el mes/día de cumpleaños
+  if (meses < 0 || (meses === 0 && hoy.getDate() < fechaNac.getDate())) {
+    anios--;
+    meses += 12;
+  }
+  if (hoy.getDate() < fechaNac.getDate()) meses--;
+  if (meses < 0) meses += 12;
+
+  const mesTotales = anios * 12 + meses;
+  return { anios, meses, mesTotales };
+}
+
+/**
+ * Calcula la próxima consulta de odontología
+ */
+function calcularOdontologia(anios, mesTotales, ultOdonto, hoy, fechaNac) {
+  let proxOdonto, descOdonto;
+  if (mesTotales < 6) {
+    descOdonto = 'Inicia a los 6 meses';
+    proxOdonto = agregarMeses(fechaNac, 6);
+  } else if (anios <= 17) {
+    descOdonto = 'Cada 6 meses';
+    proxOdonto = ultOdonto ? agregarMeses(ultOdonto, 6) : hoy;
+  } else {
+    descOdonto = 'Cada 2 años';
+    proxOdonto = ultOdonto ? agregarMeses(ultOdonto, 24) : hoy;
+  }
+  return { proxOdonto, descOdonto };
+}
+
+/**
+ * Determina el curso de vida, la descripción de la consulta,
+ * el profesional responsable, la fecha de próxima consulta
+ * y las fechas límite del rango etario actual según la Res. 3280/2018.
+ *
+ * CORRECCIÓN: ahora devuelve también `rangoDesde` y `rangoHasta`
+ * (fechas absolutas de inicio y fin del rango etario vigente),
+ * para que `determinarEstado` pueda validar si la última consulta
+ * realmente ocurrió DENTRO de ese rango y no en uno anterior.
+ *
+ * @param {number} anios        - Años de edad actuales
+ * @param {number} mesTotales   - Meses totales de edad actuales
+ * @param {Date|null} ultConsulta - Fecha última consulta (o null)
+ * @param {Date} hoy
+ * @param {Date} fechaNac       - Fecha de nacimiento (necesaria para calcular rangos absolutos)
+ * @returns {Object}
+ */
+function determinarConsulta(anios, mesTotales, ultConsulta, hoy, fechaNac) {
+  let cursoVida, consultaDesc, profesional, proxConsulta;
+  let rangoDesde, rangoHasta; // fechas absolutas de inicio y fin del rango vigente
+
+  // Convierte meses-desde-nacimiento en fecha absoluta
+  const fechaEnMes = (m) => agregarMeses(fechaNac, m);
+
+  // ── PRIMERA INFANCIA (0–5 años = 0–71 meses) ────────────────
+  if (anios < 6) {
+    cursoVida = 'Primera Infancia';
+
+    const rangos = [
+      { min: 1,  max: 1,  desc: '1 mes',       prof: 'Médico',    proxMes: 2  },
+      { min: 2,  max: 3,  desc: '2–3 meses',   prof: 'Enfermera', proxMes: 4  },
+      { min: 4,  max: 5,  desc: '4–5 meses',   prof: 'Médico',    proxMes: 6  },
+      { min: 6,  max: 8,  desc: '6–8 meses',   prof: 'Enfermera', proxMes: 9  },
+      { min: 9,  max: 11, desc: '9–11 meses',  prof: 'Enfermera', proxMes: 12 },
+      { min: 12, max: 17, desc: '12–18 meses', prof: 'Médico',    proxMes: 18 },
+      { min: 18, max: 23, desc: '18–23 meses', prof: 'Enfermera', proxMes: 24 },
+      { min: 24, max: 29, desc: '24–29 meses', prof: 'Médico',    proxMes: 30 },
+      { min: 30, max: 35, desc: '30–35 meses', prof: 'Enfermera', proxMes: 36 },
+      { min: 36, max: 47, desc: '3 años',      prof: 'Médico',    proxMes: 48 },
+      { min: 48, max: 59, desc: '4 años',      prof: 'Enfermera', proxMes: 60 },
+      { min: 60, max: 71, desc: '5 años',      prof: 'Médico',    proxMes: 72 },
+    ];
+
+    const rango = rangos.find(r => mesTotales >= r.min && mesTotales <= r.max)
+                  || rangos[rangos.length - 1];
+
+    consultaDesc = rango.desc;
+    profesional  = rango.prof;
+    // Próxima consulta = fecha exacta en que el niño cumple el siguiente hito (en meses desde nacimiento)
+    proxConsulta = fechaEnMes(rango.proxMes);
+
+    // Rango válido para la última consulta: desde el cumpleaños del mes mínimo
+    // hasta el último día antes de cumplir el mes máximo + 1
+    rangoDesde = fechaEnMes(rango.min);
+    rangoHasta = agregarMeses(fechaEnMes(rango.max + 1), 0); // inicio del siguiente rango
+
+  // ── INFANCIA (6–11 años) ─────────────────────────────────────
+  } else if (anios >= 6 && anios <= 11) {
+    cursoVida    = 'Infancia';
+    profesional  = anios % 2 === 0 ? 'Médico' : 'Enfermera';
+    consultaDesc = `${anios} años`;
+    // Próxima = cumpleaños del siguiente año de edad (exacto, no hoy+12m)
+    proxConsulta = cumpleanios(fechaNac, anios + 1);
+
+    rangoDesde = cumpleanios(fechaNac, anios);
+    rangoHasta = cumpleanios(fechaNac, anios + 1);
+
+  // ── ADOLESCENCIA (12–17 años) ────────────────────────────────
+  } else if (anios >= 12 && anios <= 17) {
+    cursoVida    = 'Adolescencia';
+    profesional  = anios % 2 === 0 ? 'Médico' : 'Enfermera';
+    consultaDesc = `${anios} años`;
+    // Próxima = cumpleaños del siguiente año de edad (exacto, no hoy+12m)
+    proxConsulta = cumpleanios(fechaNac, anios + 1);
+
+    rangoDesde = cumpleanios(fechaNac, anios);
+    rangoHasta = cumpleanios(fechaNac, anios + 1);
+
+  // ── JUVENTUD (18–28 años) ────────────────────────────────────
+  } else if (anios >= 18 && anios <= 28) {
+    cursoVida   = 'Juventud';
+    profesional = 'Médico';
+    if (anios <= 23) {
+      consultaDesc = '18–23 años (consulta única)';
+      proxConsulta = proxConsultaUnica(18, 23, fechaNac);
+      rangoDesde   = cumpleanios(fechaNac, 18);
+      rangoHasta   = cumpleanios(fechaNac, 24);
+    } else {
+      consultaDesc = '24–28 años (consulta única)';
+      proxConsulta = proxConsultaUnica(24, 28, fechaNac);
+      rangoDesde   = cumpleanios(fechaNac, 24);
+      rangoHasta   = cumpleanios(fechaNac, 29);
+    }
+
+  // ── ADULTEZ (29–59 años) ─────────────────────────────────────
+  } else if (anios >= 29 && anios <= 59) {
+    cursoVida   = 'Adultez';
+    profesional = 'Médico';
+    const rangosAdult = [
+      [29,34],[35,39],[40,44],[45,49],[50,52],[53,55],[56,59]
+    ];
+    const r = rangosAdult.find(([a,b]) => anios >= a && anios <= b);
+    consultaDesc = r ? `${r[0]}–${r[1]} años (consulta única)` : `${anios} años`;
+    proxConsulta = r ? proxConsultaUnica(r[0], r[1], fechaNac) : agregarMeses(hoy, 12);
+    rangoDesde   = r ? cumpleanios(fechaNac, r[0]) : cumpleanios(fechaNac, anios);
+    rangoHasta   = r ? cumpleanios(fechaNac, r[1] + 1) : cumpleanios(fechaNac, anios + 1);
+
+  // ── VEJEZ (60+ años) ─────────────────────────────────────────
+  } else {
+    cursoVida    = 'Vejez';
+    profesional  = 'Médico';
+    consultaDesc = '60+ años (cada 3 años)';
+
+    if (ultConsulta) {
+      proxConsulta = agregarMeses(ultConsulta, 36);
+      // El rango válido es: 3 años antes de hoy (ventana móvil de 3 años)
+      rangoDesde = agregarMeses(hoy, -36);
+    } else {
+      proxConsulta = agregarMeses(hoy, 36);
+      rangoDesde   = cumpleanios(fechaNac, 60); // desde que cumplió 60
+    }
+    rangoHasta = agregarMeses(rangoDesde, 36);
+  }
+
+  return { cursoVida, consultaDesc, profesional, proxConsulta, rangoDesde, rangoHasta };
+}
+
+/**
+ * Retorna la fecha exacta en que la persona cumple N años.
+ * @param {Date} fechaNac
+ * @param {number} n
+ * @returns {Date}
+ */
+function cumpleanios(fechaNac, n) {
+  return new Date(fechaNac.getFullYear() + n, fechaNac.getMonth(), fechaNac.getDate());
+}
+
+/**
+ * Determina el estado de cumplimiento.
+ *
+ * CORRECCIÓN PRINCIPAL: una consulta previa solo es válida para el rango actual
+ * si ocurrió DENTRO de [rangoDesde, rangoHasta). Si ocurrió en un rango etario
+ * anterior (aunque sea reciente), el estado es 'Vencida' porque corresponde
+ * a otra consulta que ya no aplica para el grupo de edad vigente.
+ *
+ * @param {Date|null} ultConsulta  - Fecha de última consulta
+ * @param {Date}      proxConsulta - Próxima consulta calculada
+ * @param {Date}      rangoDesde   - Inicio del rango etario actual (inclusive)
+ * @param {Date}      rangoHasta   - Fin del rango etario actual (exclusive)
+ * @param {Date}      hoy
+ * @returns {string}
+ */
+function determinarEstado(ultConsulta, proxConsulta, rangoDesde, rangoHasta, hoy) {
+  // Sin ninguna consulta registrada
+  if (!ultConsulta) return 'Sin consulta';
+
+  // La última consulta NO pertenece al rango etario vigente → vencida
+  // (ocurrió antes de que la persona entrara en este rango)
+  if (ultConsulta < rangoDesde) return 'Vencida';
+
+  // La última consulta es posterior al fin del rango (no debería ocurrir,
+  // pero como salvaguarda la tratamos como válida y calculamos días restantes)
+  const diasRestantes = Math.round((proxConsulta - hoy) / 86400000);
+
+  if (diasRestantes < 0)   return 'Vencida';
+  if (diasRestantes <= 30) return 'Próxima a vencer';
+  return 'Al día';
+}
+
+/* ── Helpers de fechas ─────────────────────────────────────── */
+function agregarMeses(fecha, meses) {
+  const d = new Date(fecha);
+  d.setMonth(d.getMonth() + meses);
+  return d;
+}
+
+/** Para rangos con consulta única: próxima = cuando cumple edadMax + 1 (sale del tramo) */
+function proxConsultaUnica(edadMin, edadMax, fechaNac) {
+  return cumpleanios(fechaNac, edadMax + 1);
+}
+
+/* ============================================================
+   MÓDULO: UI – Cálculo y Renderizado
+============================================================ */
+function calcular() {
+  const fnStr = document.getElementById('fNac').value;
+  const fuStr = document.getElementById('fUlt').value;
+  const fuOdoStr = document.getElementById('fUltOdo').value;
+
+  if (!fnStr) {
+    alert('Por favor ingrese la fecha de nacimiento.');
+    return;
+  }
+
+  const hoy        = new Date();
+  const fechaNac   = new Date(fnStr + 'T12:00:00'); // evitar desfases de timezone
+  const ultConsulta = fuStr ? new Date(fuStr + 'T12:00:00') : null;
+  const ultOdonto   = fuOdoStr ? new Date(fuOdoStr + 'T12:00:00') : null;
+
+  if (fechaNac > hoy) {
+    alert('La fecha de nacimiento no puede ser futura.');
+    return;
+  }
+  if (ultConsulta && ultConsulta > hoy) {
+    alert('La fecha de última consulta no puede ser futura.');
+    return;
+  }
+  if (ultOdonto && ultOdonto > hoy) {
+    alert('La fecha de última odontología no puede ser futura.');
+    return;
+  }
+
+  const { anios, meses, mesTotales } = calcularEdad(fechaNac, hoy);
+  const { cursoVida, consultaDesc, profesional, proxConsulta, rangoDesde, rangoHasta } =
+        determinarConsulta(anios, mesTotales, ultConsulta, hoy, fechaNac);
+  const estado = determinarEstado(ultConsulta, proxConsulta, rangoDesde, rangoHasta, hoy);
+  const { proxOdonto, descOdonto } = calcularOdontologia(anios, mesTotales, ultOdonto, hoy, fechaNac);
+  const hoyStr = hoy.toISOString().split('T')[0];
+
+  // consultaPendienteStr: fecha en que DEBIÓ realizarse la consulta del rango actual.
+  // Para Infancia/Adolescencia = el cumpleaños de este año de edad (= rangoDesde).
+  // Para Primera Infancia = inicio del rango de meses actual.
+  // Solo se incluye cuando estado es 'Vencida' y existe rangoDesde.
+  const consultaPendienteStr = (estado === 'Vencida' && rangoDesde)
+    ? rangoDesde.toISOString().split('T')[0]
+    : null;
+
+  // Guardar para poder agregarlos al listado
+  resultadoPendiente = {
+    nombre: document.getElementById('nombre').value.trim() || '(Sin nombre)',
+    fechaNacStr: fnStr,
+    fechaUltStr: fuStr || null,
+    anios, meses, mesTotales,
+    cursoVida, consultaDesc, profesional,
+    proxConsultaStr: proxConsulta.toISOString().split('T')[0],
+    consultaPendienteStr,
+    estado,
+    fechaUltOdoStr: fuOdoStr || null,
+    proxOdontoStr: proxOdonto.toISOString().split('T')[0],
+    descOdonto,
+    hoyStr
+  };
+
+  renderResultCard(resultadoPendiente);
+}
+
+function renderResultCard(r) {
+  const card = document.getElementById('result-card');
+  const grid = document.getElementById('result-grid');
+
+  const estadoBadge = {
+    'Al día':            '<span class="status-badge status-ok"><span class="dot"></span>Al día</span>',
+    'Próxima a vencer':  '<span class="status-badge status-warn"><span class="dot"></span>Próxima a vencer</span>',
+    'Vencida':           '<span class="status-badge status-over"><span class="dot"></span>Vencida</span>',
+    'Sin consulta':      '<span class="status-badge status-none"><span class="dot"></span>Sin consulta</span>',
+  };
+
+  const cvClass = {
+    'Primera Infancia': 'cv-primera',
+    'Infancia':         'cv-infancia',
+    'Adolescencia':     'cv-adolesc',
+    'Juventud':         'cv-juventud',
+    'Adultez':          'cv-adultez',
+    'Vejez':            'cv-vejez',
+  };
+
+  grid.innerHTML = `
+    <div class="result-item">
+      <div class="ri-label">Edad Exacta</div>
+      <div class="ri-value">${r.anios} años y ${r.meses} meses</div>
+    </div>
+    <div class="result-item">
+      <div class="ri-label">Curso de Vida</div>
+      <div class="ri-value"><span class="cv-tag ${cvClass[r.cursoVida]}">${r.cursoVida}</span></div>
+    </div>
+    <div class="result-item">
+      <div class="ri-label">Consulta Correspondiente</div>
+      <div class="ri-value">${r.consultaDesc}</div>
+    </div>
+    <div class="result-item">
+      <div class="ri-label">Profesional Responsable</div>
+      <div class="ri-value">${r.profesional === 'Médico' ? '👨‍⚕️' : '👩‍⚕️'} ${r.profesional}</div>
+    </div>
+    <div class="result-item">
+      <div class="ri-label">Última Consulta Médica</div>
+      <div class="ri-value">${r.fechaUltStr ? formatDate(r.fechaUltStr) : '—'}</div>
+    </div>
+    ${r.consultaPendienteStr ? `
+    <div class="result-item" style="border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.06)">
+      <div class="ri-label" style="color:var(--danger)">⚠ Consulta Pendiente (debió realizarse)</div>
+      <div class="ri-value" style="color:var(--danger)">${formatDate(r.consultaPendienteStr)}</div>
+    </div>` : ''}
+    <div class="result-item">
+      <div class="ri-label">Próxima Consulta Médica</div>
+      <div class="ri-value" style="color:var(--accent2)">${formatDate(r.proxConsultaStr)}</div>
+    </div>
+    <div class="result-item">
+      <div class="ri-label">Estado Médico</div>
+      <div class="ri-value">${estadoBadge[r.estado]}</div>
+    </div>
+    <div class="result-item">
+      <div class="ri-label">Frecuencia Odontología</div>
+      <div class="ri-value">${r.descOdonto}</div>
+    </div>
+    <div class="result-item">
+      <div class="ri-label">Próxima Odontología</div>
+      <div class="ri-value" style="color:var(--accent)">${r.proxOdontoStr === r.hoyStr ? '⚠ Inmediata' : formatDate(r.proxOdontoStr)}</div>
+    </div>
+  `;
+
+  card.classList.add('visible');
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* ============================================================
+   MÓDULO: Registros
+============================================================ */
+function agregarRegistro() {
+  if (!resultadoPendiente) return;
+  registros.push({ ...resultadoPendiente, id: Date.now() });
+  guardar();
+  actualizarDashboard();
+  renderTabla();
+  document.getElementById('result-card').classList.remove('visible');
+  limpiarForm();
+
+  // Cambiar a tab registros
+  showTab('tabla');
+}
+
+function eliminarRegistro(id) {
+  registros = registros.filter(r => r.id !== id);
+  guardar();
+  actualizarDashboard();
+  renderTabla();
+}
+
+function limpiarRegistros() {
+  if (!registros.length) return;
+  if (confirm('¿Eliminar todos los registros?')) {
+    registros = [];
+    guardar();
+    actualizarDashboard();
+    renderTabla();
+  }
+}
+
+function guardar() {
+  localStorage.setItem('res3280_registros', JSON.stringify(registros));
+}
+
+/* ============================================================
+   MÓDULO: Dashboard
+============================================================ */
+function actualizarDashboard() {
+  const total  = registros.length;
+  const ok     = registros.filter(r => r.estado === 'Al día').length;
+  const warn   = registros.filter(r => r.estado === 'Próxima a vencer').length;
+  const over   = registros.filter(r => r.estado === 'Vencida').length;
+  const none   = registros.filter(r => r.estado === 'Sin consulta').length;
+
+  document.getElementById('d-total').textContent = total;
+  document.getElementById('d-ok').textContent    = ok;
+  document.getElementById('d-warn').textContent  = warn;
+  document.getElementById('d-over').textContent  = over;
+  document.getElementById('d-none').textContent  = none;
+
+  // Cobertura por curso de vida
+  const cvPanel = document.getElementById('cov-panel');
+  const cvBars  = document.getElementById('cov-bars');
+
+  if (total === 0) { cvPanel.style.display = 'none'; return; }
+  cvPanel.style.display = 'block';
+
+  const cursosOrden = ['Primera Infancia','Infancia','Adolescencia','Juventud','Adultez','Vejez'];
+  const colores = { 'Primera Infancia':'#f472b6','Infancia':'#fb923c','Adolescencia':'#fbbf24',
+                    'Juventud':'#a3e635','Adultez':'#f97316','Vejez':'#e11d48' };
+
+  cvBars.innerHTML = cursosOrden.map(cv => {
+    const n = registros.filter(r => r.cursoVida === cv).length;
+    if (n === 0) return '';
+    const pct = Math.round((n / total) * 100);
+    return `
+      <div style="display:grid;grid-template-columns:140px 1fr 40px;align-items:center;gap:.75rem;">
+        <span style="font-size:.75rem;color:${colores[cv]}">${cv}</span>
+        <div style="background:var(--surface2);border-radius:99px;height:8px;overflow:hidden;">
+          <div style="height:100%;width:${pct}%;background:${colores[cv]};border-radius:99px;transition:width .4s"></div>
+        </div>
+        <span style="font-size:.75rem;font-family:var(--font-mono);color:var(--muted)">${n}</span>
+      </div>`;
+  }).join('');
+}
+
+/* ============================================================
+   MÓDULO: Tabla de registros
+============================================================ */
+function renderTabla() {
+  const tbody = document.getElementById('tabla-body');
+  if (!registros.length) {
+    tbody.innerHTML = '<tr><td class="no-data" colspan="12">Sin registros. Ingrese datos en la pestaña Calculadora.</td></tr>';
+    return;
+  }
+
+  const cvClass = {
+    'Primera Infancia':'cv-primera','Infancia':'cv-infancia','Adolescencia':'cv-adolesc',
+    'Juventud':'cv-juventud','Adultez':'cv-adultez','Vejez':'cv-vejez'
+  };
+  const estadoBadge = {
+    'Al día':           '<span class="status-badge status-ok"><span class="dot"></span>Al día</span>',
+    'Próxima a vencer': '<span class="status-badge status-warn"><span class="dot"></span>Próxima a vencer</span>',
+    'Vencida':          '<span class="status-badge status-over"><span class="dot"></span>Vencida</span>',
+    'Sin consulta':     '<span class="status-badge status-none"><span class="dot"></span>Sin consulta</span>',
+  };
+
+  tbody.innerHTML = registros.map((r, i) => `
+    <tr>
+      <td style="color:var(--muted);font-family:var(--font-mono)">${i+1}</td>
+      <td><strong>${escHtml(r.nombre)}</strong></td>
+      <td style="font-family:var(--font-mono)">${formatDate(r.fechaNacStr)}</td>
+      <td style="font-family:var(--font-mono)">${r.anios}a ${r.meses}m</td>
+      <td><span class="cv-tag ${cvClass[r.cursoVida]}">${r.cursoVida}</span></td>
+      <td>${r.consultaDesc}</td>
+      <td>${r.profesional === 'Médico' ? '👨‍⚕️' : '👩‍⚕️'} ${r.profesional}</td>
+      <td style="font-family:var(--font-mono)">${r.fechaUltStr ? formatDate(r.fechaUltStr) : '—'}</td>
+      <td style="font-family:var(--font-mono);color:var(--accent2)">${formatDate(r.proxConsultaStr)}</td>
+      <td style="font-family:var(--font-mono);color:var(--accent)">${r.proxOdontoStr === r.hoyStr ? 'Inmediata' : formatDate(r.proxOdontoStr)}</td>
+      <td>${estadoBadge[r.estado]}</td>
+      <td><button class="btn btn-danger" style="padding:.3rem .7rem;font-size:.75rem" onclick="eliminarRegistro(${r.id})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+/* ============================================================
+   MÓDULO: Exportar Excel
+============================================================ */
+function exportarExcel() {
+  if (!registros.length) { alert('No hay registros para exportar.'); return; }
+
+  const data = registros.map((r, i) => ({
+    '#': i + 1,
+    'Nombre / ID': r.nombre,
+    'Fecha Nacimiento': formatDate(r.fechaNacStr),
+    'Edad': `${r.anios} años ${r.meses} meses`,
+    'Curso de Vida': r.cursoVida,
+    'Consulta Médica': r.consultaDesc,
+    'Profesional': r.profesional,
+    'Última Médica': r.fechaUltStr ? formatDate(r.fechaUltStr) : 'Sin registro',
+    'Próxima Médica': formatDate(r.proxConsultaStr),
+    'Frecuencia Odontología': r.descOdonto,
+    'Próxima Odontología': r.proxOdontoStr === r.hoyStr ? 'Inmediata' : formatDate(r.proxOdontoStr),
+    'Estado Médico': r.estado,
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(data);
+  // Ancho de columnas
+  ws['!cols'] = [
+    {wch:4},{wch:25},{wch:16},{wch:18},{wch:18},{wch:30},
+    {wch:12},{wch:16},{wch:16},{wch:25},{wch:18},{wch:18}
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Valoraciones');
+
+  // Hoja de dashboard
+  const dash = [
+    { Indicador: 'Total Registros',       Valor: registros.length },
+    { Indicador: 'Al Día',                Valor: registros.filter(r=>r.estado==='Al día').length },
+    { Indicador: 'Próxima a Vencer',      Valor: registros.filter(r=>r.estado==='Próxima a vencer').length },
+    { Indicador: 'Vencidas',              Valor: registros.filter(r=>r.estado==='Vencida').length },
+    { Indicador: 'Sin Consulta Previa',   Valor: registros.filter(r=>r.estado==='Sin consulta').length },
+  ];
+  const wsDash = XLSX.utils.json_to_sheet(dash);
+  wsDash['!cols'] = [{wch:25},{wch:10}];
+  XLSX.utils.book_append_sheet(wb, wsDash, 'Dashboard');
+
+  XLSX.writeFile(wb, `Valoracion_Res3280_${new Date().toISOString().split('T')[0]}.xlsx`);
+}
+
+/* ============================================================
+   MÓDULO: UI Helpers
+============================================================ */
+function limpiarForm() {
+  document.getElementById('nombre').value = '';
+  document.getElementById('fNac').value   = '';
+  document.getElementById('fUlt').value   = '';
+  document.getElementById('fUltOdo').value = '';
+  resultadoPendiente = null;
+  document.getElementById('result-card').classList.remove('visible');
+}
+
+function showTab(tab) {
+  ['calc','tabla','algoritmo','esquema'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('active', i === ['calc','tabla','algoritmo','esquema'].indexOf(tab));
+  });
+  if (tab === 'tabla') renderTabla();
+}
+
+function formatDate(str) {
+  if (!str) return '—';
+  const [y, m, d] = str.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+(function init() {
+  actualizarDashboard();
+
+  // Pikaday L10n
+  const i18nEs = {
+    previousMonth : 'Mes anterior',
+    nextMonth     : 'Mes siguiente',
+    months        : ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],
+    weekdays      : ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],
+    weekdaysShort : ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']
+  };
+
+  const pikadayConfig = {
+    format: 'YYYY-MM-DD',
+    yearRange: [1920, new Date().getFullYear()],
+    maxDate: new Date(),
+    i18n: i18nEs,
+    toString(date) {
+      const day = ('0' + date.getDate()).slice(-2);
+      const month = ('0' + (date.getMonth() + 1)).slice(-2);
+      return `${date.getFullYear()}-${month}-${day}`;
+    },
+    parse(dateString) {
+      const parts = dateString.split('-');
+      if (parts.length === 3) {
+        return new Date(parts[0], parts[1]-1, parts[2]);
+      }
+      return null;
+    }
+  };
+
+  new Pikaday({ field: document.getElementById('fNac'), ...pikadayConfig });
+  new Pikaday({ field: document.getElementById('fUlt'), ...pikadayConfig });
+  new Pikaday({ field: document.getElementById('fUltOdo'), ...pikadayConfig });
+
+})();
+</script>
+</body>
+</html>

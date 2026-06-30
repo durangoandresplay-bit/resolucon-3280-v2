@@ -184,6 +184,10 @@
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(234,88,12,.12);
   }
+  .field input[type="date"]::-webkit-calendar-picker-indicator { 
+    display: none;
+    -webkit-appearance: none;
+  }
 
   /* ============================
      PIKADAY THEME OVERRIDES
@@ -487,15 +491,15 @@
         </div>
         <div class="field">
           <label for="fNac">Fecha de Nacimiento <span style="color:var(--danger)">*</span></label>
-          <input type="text" id="fNac" required autocomplete="off" placeholder="YYYY-MM-DD">
+          <input type="text" id="fNac" required autocomplete="off" placeholder="DD/MM/AAAA">
         </div>
         <div class="field">
           <label for="fUlt">Fecha Última Consulta Médica <span style="color:var(--muted)">(opcional)</span></label>
-          <input type="text" id="fUlt" autocomplete="off" placeholder="YYYY-MM-DD">
+          <input type="text" id="fUlt" autocomplete="off" placeholder="DD/MM/AAAA">
         </div>
         <div class="field">
           <label for="fUltOdo">Fecha Última Odontología <span style="color:var(--muted)">(opcional)</span></label>
-          <input type="text" id="fUltOdo" autocomplete="off" placeholder="YYYY-MM-DD">
+          <input type="text" id="fUltOdo" autocomplete="off" placeholder="DD/MM/AAAA">
         </div>
       </div>
       <div class="actions">
@@ -997,6 +1001,18 @@ function determinarEstado(ultConsulta, proxConsulta, rangoDesde, rangoHasta, hoy
 }
 
 /* ── Helpers de fechas ─────────────────────────────────────── */
+function parseUserDate(str) {
+  if (!str) return null;
+  const parts = str.split('/');
+  if (parts.length === 3) {
+    const y = parts[2];
+    const m = parts[1].padStart(2, '0');
+    const d = parts[0].padStart(2, '0');
+    return new Date(`${y}-${m}-${d}T12:00:00`);
+  }
+  return null;
+}
+
 function agregarMeses(fecha, meses) {
   const d = new Date(fecha);
   d.setMonth(d.getMonth() + meses);
@@ -1022,9 +1038,22 @@ function calcular() {
   }
 
   const hoy        = new Date();
-  const fechaNac   = new Date(fnStr + 'T12:00:00'); // evitar desfases de timezone
-  const ultConsulta = fuStr ? new Date(fuStr + 'T12:00:00') : null;
-  const ultOdonto   = fuOdoStr ? new Date(fuOdoStr + 'T12:00:00') : null;
+  const fechaNac   = parseUserDate(fnStr);
+  const ultConsulta = parseUserDate(fuStr);
+  const ultOdonto   = parseUserDate(fuOdoStr);
+
+  if (!fechaNac || isNaN(fechaNac.getTime())) {
+    alert('Formato de fecha de nacimiento inválido (use DD/MM/AAAA).');
+    return;
+  }
+  if (fuStr && (!ultConsulta || isNaN(ultConsulta.getTime()))) {
+    alert('Formato de fecha de última consulta inválido (use DD/MM/AAAA).');
+    return;
+  }
+  if (fuOdoStr && (!ultOdonto || isNaN(ultOdonto.getTime()))) {
+    alert('Formato de fecha de última odontología inválido (use DD/MM/AAAA).');
+    return;
+  }
 
   if (fechaNac > hoy) {
     alert('La fecha de nacimiento no puede ser futura.');
@@ -1054,17 +1083,22 @@ function calcular() {
     ? rangoDesde.toISOString().split('T')[0]
     : null;
 
+  // Convertir a formato YYYY-MM-DD para almacenamiento interno y consistencia
+  const fnIso = fechaNac.toISOString().split('T')[0];
+  const fuIso = ultConsulta ? ultConsulta.toISOString().split('T')[0] : null;
+  const fuOdoIso = ultOdonto ? ultOdonto.toISOString().split('T')[0] : null;
+
   // Guardar para poder agregarlos al listado
   resultadoPendiente = {
     nombre: document.getElementById('nombre').value.trim() || '(Sin nombre)',
-    fechaNacStr: fnStr,
-    fechaUltStr: fuStr || null,
+    fechaNacStr: fnIso,
+    fechaUltStr: fuIso,
     anios, meses, mesTotales,
     cursoVida, consultaDesc, profesional,
     proxConsultaStr: proxConsulta.toISOString().split('T')[0],
     consultaPendienteStr,
     estado,
-    fechaUltOdoStr: fuOdoStr || null,
+    fechaUltOdoStr: fuOdoIso,
     proxOdontoStr: proxOdonto.toISOString().split('T')[0],
     descOdonto,
     hoyStr
@@ -1328,6 +1362,7 @@ function showTab(tab) {
 
 function formatDate(str) {
   if (!str) return '—';
+  if (str.includes('/')) return str;
   const [y, m, d] = str.split('-');
   return `${d}/${m}/${y}`;
 }
@@ -1352,27 +1387,32 @@ function escHtml(str) {
   };
 
   const pikadayConfig = {
-    format: 'YYYY-MM-DD',
+    format: 'DD/MM/YYYY',
     yearRange: [1920, new Date().getFullYear()],
     maxDate: new Date(),
+    position: 'bottom left',
     i18n: i18nEs,
     toString(date) {
       const day = ('0' + date.getDate()).slice(-2);
       const month = ('0' + (date.getMonth() + 1)).slice(-2);
-      return `${date.getFullYear()}-${month}-${day}`;
+      return `${day}/${month}/${date.getFullYear()}`;
     },
     parse(dateString) {
-      const parts = dateString.split('-');
+      const parts = dateString.split('/');
       if (parts.length === 3) {
-        return new Date(parts[0], parts[1]-1, parts[2]);
+        return new Date(parts[2], parts[1]-1, parts[0]);
       }
       return null;
     }
   };
 
-  new Pikaday({ field: document.getElementById('fNac'), ...pikadayConfig });
-  new Pikaday({ field: document.getElementById('fUlt'), ...pikadayConfig });
-  new Pikaday({ field: document.getElementById('fUltOdo'), ...pikadayConfig });
+  const hoyStr = new Date().toISOString().split('T')[0];
+  const inputs = ['fNac', 'fUlt', 'fUltOdo'];
+  inputs.forEach(id => {
+    const el = document.getElementById(id);
+    el.max = hoyStr;
+    new Pikaday({ field: el, ...pikadayConfig });
+  });
 
 })();
 </script>
